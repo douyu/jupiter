@@ -38,6 +38,7 @@ type Configuration struct {
 	override map[string]interface{}
 	keyDelim string
 
+	// keyMap stores the last applied leaf values for change detection only.
 	keyMap    *sync.Map
 	onChanges []func(*Configuration)
 	onLoadeds []func(*Configuration)
@@ -430,18 +431,11 @@ func (c *Configuration) UnmarshalKey(key string, rawVal interface{}, opts ...Get
 }
 
 func (c *Configuration) find(key string) interface{} {
-	dd, ok := c.keyMap.Load(key)
-	if ok {
-		return dd
-	}
-
 	paths := strings.Split(key, c.keyDelim)
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	m := xmap.DeepSearchInMap(c.override, paths[:len(paths)-1]...)
-	dd = m[paths[len(paths)-1]]
-	c.keyMap.Store(key, dd)
-	return dd
+	return m[paths[len(paths)-1]]
 }
 
 func lookup(prefix string, target map[string]interface{}, data map[string]interface{}, sep string) {

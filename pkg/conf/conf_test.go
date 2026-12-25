@@ -115,3 +115,26 @@ func TestGetInt64Slice(t *testing.T) {
 		})
 	}
 }
+
+func TestGetAfterReloadWithPreviouslyMissingKey(t *testing.T) {
+	c := New()
+	if err := c.Load([]byte(`[server]
+addr = "localhost"`), toml.Unmarshal); err != nil {
+		t.Fatal(err)
+	}
+
+	// Missing keys must not be cached across Load calls.
+	if got := c.Get("jupiter.registry"); got != nil {
+		t.Fatalf("Get() before reload = %v, want nil", got)
+	}
+
+	if err := c.Load([]byte(`[jupiter.registry]
+kind = "etcdv3"`), toml.Unmarshal); err != nil {
+		t.Fatal(err)
+	}
+
+	got := c.GetStringMap("jupiter.registry")
+	if got["kind"] != "etcdv3" {
+		t.Fatalf("GetStringMap() after reload = %v, want kind etcdv3", got)
+	}
+}
